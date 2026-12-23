@@ -142,25 +142,26 @@ const CAP = `<svg class="cap" viewBox="0 0 400 34" preserveAspectRatio="none" ar
 const CROWN = '<svg viewBox="0 0 48 40" role="img" aria-label="1위"><path d="M5 34 3 11l11 9L24 4l10 16 11-9-2 23Z" fill="#ffc531" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round"/></svg>';
 const COLOR = { jump: 'var(--red)', grip: '#1c62d1', bottle: 'var(--green)' };
 const key = x => x.who + '|' + x.value;
-let seen = null, queue = [], showing = false;
+let seen = null, best = {}, queue = [], showing = false;
 function render(ev) {
-  const now = {};
+  const now = {}, top1 = {};
   $('main').innerHTML = Object.keys(EV).map(k => {
     const { t, u, hat } = EV[k];
     return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.webp" alt="">${HAT(hat)}</div></div><h2>${t}</h2></div>`
       + ev[k].map((d, g) => {
         const id = k + g, kings = d.top.filter(x => x.rank === 1), isNew = x => seen && !seen[id].has(key(x));
         now[id] = new Set(d.top.map(key));
-        const fresh = kings.find(isNew);
-        // 왕이 취소돼 2위가 올라온 경우는 이미 보이던 사람이라 축하 화면이 뜨지 않는다
-        if (fresh) queue.push(`<div style="--c:${COLOR[k]}"><p>${g + 1}학년 새로운 ${t}!</p><strong>${fresh.value}${u}</strong><p>${esc(fresh.who)}</p></div>`);
+        top1[id] = kings.length ? kings[0].value : null;
+        // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
+        const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
+        if (fresh) queue.push(`<div style="--c:${COLOR[k]}"><p>${g + 1}학년 ${t} 신기록!</p><strong>${fresh.value}${u}</strong><p>${esc(fresh.who)}</p></div>`);
         const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
         return `<div class="gr"><h3>${g + 1}<br>학년</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
-          : `<div class="row k${fresh ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
+          : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
           + d.top.filter(x => x.rank > 1).map((x, n) => `<div class="row${isNew(x) ? ' new' : ''}${n > 1 ? ' x' : ''}"><b>${x.rank}</b><span>${esc(x.who)}</span><i>${x.value}${u}</i></div>`).join('')}</div></div>`;
       }).join('') + '</section>';
   }).join('');
-  seen = now;
+  seen = now; best = top1;
   if (!showing) party();
 }
 const TURN = ['grip', 'jump', 'bottle'];
