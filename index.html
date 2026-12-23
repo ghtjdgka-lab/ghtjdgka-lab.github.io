@@ -157,7 +157,7 @@ function render(ev, te) {
     top1[id] = kings.length ? kings[0].value : null;
     // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
     const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
-    if (fresh) news.push({ id, v: fresh.value, html: `<div style="--c:${COLOR[k]}">${name} ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>` });
+    if (fresh) news.push({ id, v: fresh.value, say: speech(k, fresh), html: `<div style="--c:${COLOR[k]}">${name} ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>` });
     const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
     return `<div class="gr"><h3>${h}</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
       : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
@@ -264,6 +264,31 @@ function bbabam() {
   const t = Date.now();
   audio.resume().then(() => { if (Date.now() - t < 2000) fanfare(audio, audio.currentTime + .05); }).catch(() => {});
 }
+// 빠밤 다음에 «1학년 3반 12번 홍길동! 270센티미터!» 라고 읽는다. 기기에 있는 한국어 목소리를 쓴다
+const UNIT = { jump: '센티미터', grip: '킬로그램', bottle: '회' };
+function speech(k, x) {
+  const m = /^(\d)-(\d) (.*)$/.exec(x.who);
+  const who = !m ? x.who + ' 선생님' : `${m[1]}학년 ${m[2]}반 ${/^\d+번$/.test(m[3]) || !x.no ? '' : x.no + '번 '}${m[3]}`;
+  return `${who}! ${x.value}${UNIT[k]}!`;
+}
+const TTS = window.speechSynthesis;
+let sayTimer;
+function speak(text, volume) {
+  const u = new SpeechSynthesisUtterance(text), v = TTS.getVoices().find(x => /^ko/i.test(x.lang));
+  u.lang = 'ko-KR';
+  if (v) u.voice = v;
+  u.rate = .95;
+  u.volume = volume;
+  TTS.speak(u);
+}
+function say(text) {
+  if (!TTS) return;
+  clearTimeout(sayTimer);
+  TTS.cancel();   // 앞 학생을 읽는 중이면 멈추고 새 학생을 읽는다
+  sayTimer = setTimeout(() => speak(text, 1), 1350);
+}
+// 아이패드는 누르는 순간 한 번 말해 둬야 나중에도 말할 수 있다
+if (TTS) document.addEventListener('click', () => speak(' ', 0), { once: true });
 // 신기록 띠는 1분. 한꺼번에 여러 개 나왔으면 10초씩 넘기고, 취소되거나 더 높은 기록이 나오면 바로 내린다
 function party() {
   const live = x => best[x.id] === x.v, age = shown && Date.now() - shown.at;
@@ -271,7 +296,7 @@ function party() {
   if (shown && live(shown) && age < (queue.length ? 10000 : 60000)) return;
   if (!shown && !queue.length && !$('burst').className) return;
   shown = queue.shift() || null;
-  if (shown) { shown.at = Date.now(); $('burst').innerHTML = shown.html; bbabam(); }
+  if (shown) { shown.at = Date.now(); $('burst').innerHTML = shown.html; bbabam(); say(shown.say); }
   $('burst').className = shown ? 'on' : '';
   $('burst').parentNode.className = shown ? 'hot' : '';
 }
