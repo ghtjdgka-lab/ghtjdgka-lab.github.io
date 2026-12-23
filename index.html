@@ -30,7 +30,9 @@ h1{font:400 min(calc(var(--h)*7.4),5vw)/1 'Black Han Sans',Jua,sans-serif;color:
 #stat.bad{color:#b3142a}
 main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;padding:0 2.2vw calc(var(--h)*2.4)}
 .card{--c:var(--red);position:relative;min-height:0;display:flex;flex-direction:column;background:var(--snow);border:4px solid var(--ink);border-radius:20px}
-.card.jump{--c:var(--red)}.card.grip{--c:#1c62d1}.card.bottle{--c:var(--green)}
+.card.jump{--c:var(--red)}.card.grip{--c:#1c62d1}.card.bottle{--c:var(--green)}.card.teacher{--c:#6d3bb0}
+.pic .in>svg:not(.hat){height:100%;width:auto;display:block}
+main[data-v=all] .teacher{display:none}
 /* 카드 위에 쌓인 눈 */
 .cap{position:absolute;left:-10px;right:-10px;top:-17px;width:calc(100% + 20px);height:34px;z-index:2}
 .top{flex:none;height:calc(var(--h)*19);display:flex;background:var(--c);border-radius:15px 15px 0 0;overflow:hidden;border-bottom:4px solid var(--ink)}
@@ -67,7 +69,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1f
 .x{display:none}
 main:not([data-v=all]){grid-template-columns:minmax(0,1fr)}
 main:not([data-v=all]) .card{display:none}
-main[data-v=jump] .jump,main[data-v=grip] .grip,main[data-v=bottle] .bottle{display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr))}
+main[data-v=jump] .jump,main[data-v=grip] .grip,main[data-v=bottle] .bottle,main[data-v=teacher] .teacher{display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr))}
 main:not([data-v=all]) .x{display:flex}
 main:not([data-v=all]) .top{grid-column:1/-1;height:calc(var(--h)*32)}
 main:not([data-v=all]) .top h2{font-size:min(calc(var(--h)*13),9vw)}
@@ -144,25 +146,30 @@ const CAP = `<svg class="cap" viewBox="0 0 400 34" preserveAspectRatio="none" ar
 const CROWN = '<svg viewBox="0 0 48 40" role="img" aria-label="1위"><path d="M5 34 3 11l11 9L24 4l10 16 11-9-2 23Z" fill="#ffc531" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round"/></svg>';
 const COLOR = { jump: 'var(--red)', grip: '#1c62d1', bottle: 'var(--green)' };
 const key = x => x.who + '|' + x.value;
+const TURN = ['grip', 'jump', 'bottle'];
 let seen = null, best = {}, queue = [], showing = false;
-function render(ev) {
+function render(ev, te) {
   const now = {}, top1 = {};
-  $('main').innerHTML = Object.keys(EV).map(k => {
-    const { t, u, hat } = EV[k];
-    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.webp" alt="" decoding="sync">${HAT(hat)}</div></div><h2>${t}</h2></div>`
-      + ev[k].map((d, g) => {
-        const id = k + g, kings = d.top.filter(x => x.rank === 1), isNew = x => seen && !seen[id].has(key(x));
-        now[id] = new Set(d.top.map(key));
-        top1[id] = kings.length ? kings[0].value : null;
-        // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
-        const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
-        if (fresh) queue.push(`<div style="--c:${COLOR[k]}">${g + 1}학년 ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>`);
-        const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
-        return `<div class="gr"><h3>${g + 1}<br>학년</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
-          : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
-          + d.top.filter(x => x.rank > 1).map((x, n) => `<div class="row${isNew(x) ? ' new' : ''}${n > 1 ? ' x' : ''}"><b>${x.rank}</b><span>${esc(x.who)}</span><i>${x.value}${u}</i></div>`).join('')}</div></div>`;
-      }).join('') + '</section>';
-  }).join('');
+  const group = (k, id, d, name, h) => {
+    const { t, u } = EV[k];
+    const kings = d.top.filter(x => x.rank === 1), isNew = x => seen && seen[id] && !seen[id].has(key(x));
+    now[id] = new Set(d.top.map(key));
+    top1[id] = kings.length ? kings[0].value : null;
+    // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
+    const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
+    if (fresh) queue.push(`<div style="--c:${COLOR[k]}">${name} ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>`);
+    const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
+    return `<div class="gr"><h3>${h}</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
+      : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
+      + d.top.filter(x => x.rank > 1).map((x, n) => `<div class="row${isNew(x) ? ' new' : ''}${n > 1 ? ' x' : ''}"><b>${x.rank}</b><span>${esc(x.who)}</span><i>${x.value}${u}</i></div>`).join('')}</div></div>`;
+  };
+  const card = (k, title, pic, rows) => `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in">${pic}</div></div><h2>${title}</h2></div>${rows.join('')}</section>`;
+  $('main').innerHTML = Object.keys(EV).map(k => card(k, EV[k].t, `<img src="${k}.webp" alt="" decoding="sync">${HAT(EV[k].hat)}`,
+    ev[k].map((d, g) => group(k, k + g, d, `${g + 1}학년`, `${g + 1}<br>학년`)))).join('')
+    + (te ? card('teacher', '선생님 왕', CROWN, TURN.slice(0, 3).map(k => group(k, k + 't', te[k], '선생님', EV[k].t.replace('왕', '<br>왕')))) : '');
+  // 선생님 화면은 선생님 기록이 있을 때만 차례에 넣는다
+  TURN.length = 3;
+  if (te && Object.keys(te).some(k => te[k].count)) TURN.push('teacher');
   seen = now; best = top1;
   if (!showing) party();
 }
@@ -208,7 +215,6 @@ function turn(flip) {
     requestAnimationFrame(step);
   });
 }
-const TURN = ['grip', 'jump', 'bottle'];
 if (location.search === '?all') $('main').dataset.v = 'all';
 else setInterval(() => {
   if (!seen) return;
@@ -230,8 +236,8 @@ async function load() {
   try {
     const r = await (await fetch(API, { signal: limit(12000) })).json();
     if (!r.ok) throw 0;
-    const s = JSON.stringify(r.events);
-    if (s !== last) { render(r.events); last = s; }   // 바뀐 게 있을 때만 다시 그린다
+    const s = JSON.stringify([r.events, r.teachers]);
+    if (s !== last) { render(r.events, r.teachers); last = s; }   // 바뀐 게 있을 때만 다시 그린다
     $('stat').className = '';
     $('stat').textContent = location.search === '?size' ? `화면 ${innerWidth}×${innerHeight} / ${root.clientHeight} / ${vv ? Math.round(vv.height) + ' x' + vv.scale.toFixed(2) : '-'} / ${screen.width}×${screen.height}` : '실시간 · ' + new Date().toLocaleTimeString('ko-KR');
   } catch {

@@ -17,6 +17,7 @@ h1{font:400 34px/1.1 'Black Han Sans',Jua}
 button,input,select{font:inherit;color:inherit;border:3px solid var(--ink);border-radius:14px;min-height:58px;padding:6px 14px;background:#fff}
 button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.two{grid-template-columns:1fr 1fr}.two button{min-height:46px;padding:2px 14px}
 .seg button[aria-pressed=true]{background:var(--c);color:#fff}
 #events button{font-size:26px}
 .bar{display:flex;gap:10px}.bar .seg{flex:1}
@@ -44,9 +45,10 @@ input{width:100%;font-size:26px}
   <div class="bar"><div class="seg" id="events" role="group" aria-label="코너"></div><a class="btn" href="./">순위판</a></div>
   <div class="cols">
    <form id="f" class="box" autocomplete="off" novalidate>
-    <label>학번 4자리<input id="sid" class="big" inputmode="numeric" enterkeyhint="next" maxlength="4" placeholder="1101" required></label>
+    <div class="seg two" id="kind" role="group" aria-label="누구 기록인가요"><button type="button" data-k="" aria-pressed="true">학생</button><button type="button" data-k="t" aria-pressed="false">교사</button></div>
+    <label id="sl">학번 4자리<input id="sid" class="big" inputmode="numeric" enterkeyhint="next" maxlength="4" placeholder="1101" required></label>
     <p id="who" role="status"></p>
-    <label id="nl" hidden>이름 (명단에 없는 학생, 비워도 돼요)<input id="name" maxlength="20" enterkeyhint="next"></label>
+    <label id="nl" hidden><span id="nt"></span><input id="name" maxlength="20" enterkeyhint="next"></label>
     <label><span id="vl"></span><input id="value" class="big" enterkeyhint="done" required></label>
     <p id="msg" role="alert"></p>
     <button class="go">등록</button>
@@ -79,8 +81,8 @@ function save() {
   const done = items.filter(i => !['send', 'cancel'].includes(i.state)).slice(0, 10);
   items = items.filter(i => ['send', 'cancel'].includes(i.state) || done.includes(i));
   put('items', items);
-  const txt = i => ({ send: i.wait ? '인터넷 대기 중. 연결되면 저절로 보냅니다' : '보내는 중', ok: i.rank ? `${i.sid[0]}학년 ${i.rank}위!` : '저장됨', bad: i.msg, cancel: '취소하는 중', gone: '취소됨' }[i.state]);
-  $('log').innerHTML = items.map(i => `<li class="${i.state}"><div>${EV[i.event].t} · ${esc(i.sid)} ${esc(i.name || '')} · ${i.value}${EV[i.event].u}${i.state === 'ok' ? `<br><strong>${txt(i)}</strong>` : `<small>${esc(txt(i))}</small>`}</div>${['send', 'ok'].includes(i.state) ? `<button data-x="${i.id}">취소</button>` : ''}</li>`).join('') || '<li>아직 없습니다</li>';
+  const txt = i => ({ send: i.wait ? '인터넷 대기 중. 연결되면 저절로 보냅니다' : '보내는 중', ok: i.rank ? `${i.teacher ? '교사' : i.sid[0] + '학년'} ${i.rank}위!` : '저장됨', bad: i.msg, cancel: '취소하는 중', gone: '취소됨' }[i.state]);
+  $('log').innerHTML = items.map(i => `<li class="${i.state}"><div>${EV[i.event].t} · ${i.teacher ? '교사' : esc(i.sid)} ${esc(i.name || '')} · ${i.value}${EV[i.event].u}${i.state === 'ok' ? `<br><strong>${txt(i)}</strong>` : `<small>${esc(txt(i))}</small>`}</div>${['send', 'ok'].includes(i.state) ? `<button data-x="${i.id}">취소</button>` : ''}</li>`).join('') || '<li>아직 없습니다</li>';
 }
 let busy = false;
 async function flush() {
@@ -106,7 +108,7 @@ setInterval(flush, 8000);
 addEventListener('online', flush);
 
 function showLogin(m) { $('login').hidden = false; $('app').hidden = true; $('lmsg').textContent = m || ''; }
-function showApp() { $('login').hidden = true; $('app').hidden = false; draw(); save(); flush(); $('sid').focus(); }
+function showApp() { $('login').hidden = true; $('app').hidden = false; draw(); clear(); save(); flush(); }
 $('login').onsubmit = async e => {
   e.preventDefault();
   pw = $('pw').value.trim();
@@ -122,6 +124,21 @@ function draw() {
   $('vl').textContent = EV[event].l;
   $('value').inputMode = event === 'bottle' ? 'numeric' : 'decimal';
 }
+// 교사는 학번 대신 이름을 넣는다
+let teacher = false;
+const NAME = /^[가-힣A-Za-z ]{2,20}$/;
+const ready = () => teacher ? NAME.test($('name').value.trim()) : SID.test($('sid').value);
+const need = () => teacher ? '선생님 이름을 한글이나 영문으로 2자 이상 넣어 주세요' : '학번을 확인해 주세요 (예: 1101)';
+function clear() {
+  $('f').reset();
+  $('who').textContent = '';
+  $('sl').hidden = $('who').hidden = teacher;
+  $('nl').hidden = !teacher;
+  $('nt').textContent = teacher ? '선생님 이름' : '이름 (명단에 없는 학생, 비워도 돼요)';
+  document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.k === teacher));
+  $(teacher ? 'name' : 'sid').focus();
+}
+$('kind').onclick = e => { if (e.target.dataset.k === undefined) return; teacher = !!e.target.dataset.k; $('msg').textContent = ''; clear(); };
 // 4자리를 다 치면 이름을 띄우고 바로 기록 칸으로 넘어간다
 // 반은 1학년 6반, 2학년 8반, 3학년 7반까지
 const SID = /^(1[1-6]|2[1-8]|3[1-7])(0[1-9]|[1-3]\d|4[0-5])$/;
@@ -141,7 +158,7 @@ $('sid').oninput = async () => {
     if ($('sid').value === sid && r.ok) { $('who').textContent = `${place} ${r.name}`; $('nl').hidden = !!r.name; if (!r.name && !$('value').value) $('name').focus(); }
   } catch {}   // 이름을 못 찾아도 등록은 된다
 };
-$('events').onclick = e => { const k = e.target.dataset.e; if (k) { event = k; put('event', k); $('value').value = ''; $('msg').textContent = ''; draw(); $(SID.test($('sid').value) ? 'value' : 'sid').focus(); } };
+$('events').onclick = e => { const k = e.target.dataset.e; if (k) { event = k; put('event', k); $('value').value = ''; $('msg').textContent = ''; draw(); $(ready() ? 'value' : teacher ? 'name' : 'sid').focus(); } };
 $('log').onclick = e => {
   const i = items.find(x => x.id === e.target.dataset.x);
   if (i) { i.state = 'cancel'; save(); flush(); }
@@ -150,20 +167,20 @@ $('log').onclick = e => {
 $('f').onkeydown = e => {
   if (e.key !== 'Enter' || e.isComposing || $('value').value || !['sid', 'name'].includes(e.target.id)) return;
   e.preventDefault();
-  if (!SID.test($('sid').value)) { $('msg').textContent = '학번을 확인해 주세요 (예: 1101)'; $('sid').select(); }
+  if (!ready()) { $('msg').textContent = need(); $(teacher ? 'name' : 'sid').select(); }
   else (e.target.id === 'sid' && !$('nl').hidden ? $('name') : $('value')).focus();
 };
 $('f').onsubmit = e => {
   e.preventDefault();
   const ev = EV[event], v = $('value').value.trim(), sid = $('sid').value.trim(), name = $('name').value.trim();
-  const err = !SID.test(sid) ? '학번을 확인해 주세요 (예: 1101)'
-    : name && !/^[가-힣A-Za-z ]{2,20}$/.test(name) ? '이름은 한글이나 영문으로 2자 이상 넣어 주세요'
+  const err = !ready() ? need()
+    : name && !NAME.test(name) ? '이름은 한글이나 영문으로 2자 이상 넣어 주세요'
     : !ev.re.test(v) || +v < ev.min || +v > ev.max ? `기록은 ${ev.min}~${ev.max} 사이 숫자로 넣어 주세요` : '';
   $('msg').textContent = err;
-  if (err) { (!SID.test(sid) ? $('sid') : err.startsWith('이름') ? $('name') : $('value')).select(); return; }
-  items.unshift({ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), event, sid, name, value: +v, state: 'send' });
+  if (err) { (!ready() ? $(teacher ? 'name' : 'sid') : err.startsWith('이름') ? $('name') : $('value')).select(); return; }
+  items.unshift({ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), event, sid: teacher ? '' : sid, name, teacher, value: +v, state: 'send' });
   save(); flush();
-  $('f').reset(); $('who').textContent = ''; $('nl').hidden = true; $('sid').focus();
+  clear();
 };
 // input.html#비밀번호 로 한 번 열면 그 기기에 저장하고 주소에서는 지운다. 다음부터 묻지 않는다
 if (location.hash.length > 1) {
