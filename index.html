@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>오늘의 왕 순위판</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
+<style>
+:root{--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--sky:#cfeeff;--snow:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;height:100vh;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
+ background:linear-gradient(#a9defc,var(--sky) 45%,#f4fbff)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+header,main,.lights{position:relative}
+.lights{flex:none;display:block;width:100%;height:4.4vh}
+.lights circle{animation:tw 2.4s infinite alternate}
+.lights circle:nth-of-type(2n){animation-delay:-1.2s}
+@keyframes tw{to{opacity:.45}}
+header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:2vw;padding:0 2.2vw 2.6vh}
+h1{font:400 min(7.4vh,5vw)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.16em var(--red);paint-order:stroke fill}
+.sub{font-size:min(2.8vh,2vw);text-align:right;line-height:1.35;margin-left:auto}
+.btn{flex:none;color:#fff;background:var(--green);border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:max(16px,2.6vh);text-decoration:none}
+.btn:focus-visible{outline:4px solid var(--gold)}
+#stat.bad{color:#b3142a}
+main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;padding:0 2.2vw 2.4vh}
+.card{--c:var(--red);position:relative;min-height:0;display:flex;flex-direction:column;background:var(--snow);border:4px solid var(--ink);border-radius:20px}
+.card.jump{--c:var(--red)}.card.grip{--c:#1c62d1}.card.bottle{--c:var(--green)}
+/* 카드 위에 쌓인 눈 */
+.cap{position:absolute;left:-10px;right:-10px;top:-17px;width:calc(100% + 20px);height:34px;z-index:2}
+.top{flex:none;height:19vh;display:flex;background:var(--c);border-radius:15px 15px 0 0;overflow:hidden;border-bottom:4px solid var(--ink)}
+.pic{position:relative;height:100%;width:42%;flex:none;overflow:hidden;border-right:4px solid var(--ink)}
+.pic .in{position:absolute;width:100%;aspect-ratio:.9;top:0}
+.pic img{width:100%;height:100%;display:block}
+.hat{position:absolute}
+.top h2{flex:1;display:grid;place-content:center;padding-top:2vh;font:400 min(7vh,4.6vw)/1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
+.gr{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;border-bottom:3px solid var(--ink)}
+.gr:last-child{border:0}
+.gr h3{display:grid;place-content:center;width:3.6vw;font:400 min(3.2vh,2vw)/1.15 Jua;text-align:center;background:#e4f3fb;border-right:3px solid var(--ink)}
+.gr:last-child h3{border-radius:0 0 0 15px}
+.in2{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:.5vh 1vw}
+.row{display:flex;align-items:center;gap:.7vw;white-space:nowrap;font-size:min(3vh,1.8vw)}
+.row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.row b{flex:none;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;font-weight:400;background:#e4f3fb}
+.row i{font-style:normal;color:var(--c)}
+.row.k{font-size:min(3.7vh,2.2vw)}
+.row.k svg{flex:none;width:1.5em}
+.row.k i{font:400 min(6vh,3.5vw)/1 'Black Han Sans',Jua}.row.k small{font-size:.5em}
+.row.new{animation:nw 1s 6 alternate;border-radius:8px}
+@keyframes nw{to{background:#ffe08a}}
+.empty{text-align:center;font-size:min(3vh,1.8vw)}
+#burst{position:fixed;inset:0;z-index:9;display:none;place-content:center;text-align:center;background:rgba(255,255,255,.72)}
+#burst.on{display:grid}
+#burst div{background:var(--c,var(--red));color:#fff;border:6px solid var(--ink);border-radius:32px;padding:5vh 6vw;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#burst p{font-size:6vh}#burst strong{display:block;font:400 15vh/1.1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg)}}
+/* 5초마다 넘어가는 화면: 종목 하나만 크게. 주소 뒤에 ?all 을 붙이면 전체 화면으로 고정 */
+.x{display:none}
+main:not([data-v=all]){grid-template-columns:minmax(0,1fr)}
+main:not([data-v=all]) .card{display:none}
+main[data-v=jump] .jump,main[data-v=grip] .grip,main[data-v=bottle] .bottle{display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr))}
+main:not([data-v=all]) .x{display:flex}
+main:not([data-v=all]) .top{grid-column:1/-1;height:22vh}
+main:not([data-v=all]) .pic{width:26%}
+main:not([data-v=all]) .pic .in{top:-.6vw}
+main:not([data-v=all]) .top h2{font-size:min(13vh,9vw)}
+main:not([data-v=all]) .gr{grid-template:auto minmax(0,1fr)/minmax(0,1fr);border-bottom:0;border-right:3px solid var(--ink)}
+main:not([data-v=all]) .gr:last-child{border:0}
+main:not([data-v=all]) .gr h3{width:auto;border-right:0;border-bottom:3px solid var(--ink);border-radius:0;padding:.8vh;font-size:min(4.4vh,3vw)}
+main:not([data-v=all]) .gr h3 br{display:none}
+main:not([data-v=all]) .row{font-size:min(4.2vh,2.2vw)}
+main:not([data-v=all]) .row.k{font-size:min(5vh,2.5vw)}
+main:not([data-v=all]) .row.k i{font-size:min(8vh,4vw)}
+main.turn{animation:turn .5s}
+@keyframes turn{from{opacity:0;transform:translateX(5vw)}}
+/* 세로 태블릿·휴대폰 */
+@media (orientation:portrait){
+ body{height:auto;overflow:auto}
+ header{padding:0 4vw 26px}h1{font-size:6vw;white-space:nowrap}.sub{font-size:max(13px,2.4vw)}
+ main{grid-template-columns:minmax(0,1fr);gap:34px;padding:0 4vw 30px}
+ .top{height:22vw}.pic{width:32%}.top h2{font-size:10vw}
+ .gr h3{width:12vw;font-size:4vw}.in2{padding:10px 14px;gap:6px}
+ .row,.empty{font-size:3.6vw;gap:10px}.row.k{font-size:4.4vw}.row.k i{font-size:7.4vw}
+ main:not([data-v=all]) .card{grid-template:none}
+ main:not([data-v=all]) .top{height:22vw}
+ main:not([data-v=all]) .pic{width:36%}main:not([data-v=all]) .pic .in{top:0}
+ main:not([data-v=all]) .top h2{font-size:12vw}
+ main:not([data-v=all]) .gr{border-right:0;border-bottom:3px solid var(--ink)}
+ main:not([data-v=all]) .gr{grid-template:none/auto minmax(0,1fr)}
+ main:not([data-v=all]) .gr h3{width:12vw;font-size:4vw;border-bottom:0;border-right:3px solid var(--ink)}
+ main:not([data-v=all]) .gr h3 br{display:inline}
+ main:not([data-v=all]) .row{font-size:3.8vw}main:not([data-v=all]) .row.k{font-size:4.8vw}main:not([data-v=all]) .row.k i{font-size:8vw}
+ #burst strong{font-size:16vw}#burst p{font-size:6vw}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}#snow{display:none}}
+</style></head><body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<svg class="lights" id="lights" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+<header><h1>오늘의 왕을 찾아라!</h1><div class="sub">인공지능스포츠융합반 · 체력활동실<div id="stat" role="status">기록을 불러오는 중</div></div><a class="btn" href="input.html">기록 입력</a></header>
+<main id="main" data-v="grip"></main>
+<div id="burst" role="status"></div>
+<script>
+const API = location.hostname === 'localhost' ? '/api' : '__API__';
+const EV = {
+  jump: { t: '제멀왕', u: 'cm', hat: 'left:22%;top:-3%;width:38%;transform:rotate(-14deg)' },
+  grip: { t: '악력왕', u: 'kg', hat: 'left:24%;top:-1%;width:48%;transform:rotate(-4deg)' },
+  bottle: { t: '물병왕', u: '번', hat: 'left:55%;top:10%;width:32%;transform:rotate(5deg)' },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const HAT = s => `<svg class="hat" style="${s}" viewBox="0 0 120 84" aria-hidden="true"><path d="M16 64C20 26 52 4 78 10c18 4 28 20 27 36-8-8-14-8-18-4l8 22Z" fill="#e2283b" stroke="#17324a" stroke-width="4" stroke-linejoin="round"/><rect x="7" y="57" width="98" height="22" rx="11" fill="#fff" stroke="#17324a" stroke-width="4"/><circle cx="105" cy="49" r="11" fill="#fff" stroke="#17324a" stroke-width="4"/></svg>`;
+const CAP = `<svg class="cap" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M4 18C6 4 30 2 52 6c30-8 62-6 92-1 34-7 70-6 104 0 30-6 62-6 90 0 26-5 56-4 58 12 2 14-20 16-28 6-8 14-34 14-42 1-10 9-30 8-38-1-12 16-44 15-54 0-12 8-32 8-42 0-10 14-40 14-50 0-10 9-34 9-44 0-10 13-36 12-44-1C44 32 2 34 4 18Z" fill="#fff" stroke="#17324a" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+
+const CROWN = '<svg viewBox="0 0 48 40" role="img" aria-label="1위"><path d="M5 34 3 11l11 9L24 4l10 16 11-9-2 23Z" fill="#ffc531" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+const COLOR = { jump: 'var(--red)', grip: '#1c62d1', bottle: 'var(--green)' };
+const key = x => x.who + '|' + x.value;
+let seen = null, queue = [], showing = false;
+function render(ev) {
+  const now = {};
+  $('main').innerHTML = Object.keys(EV).map(k => {
+    const { t, u, hat } = EV[k];
+    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.jpg" alt="">${HAT(hat)}</div></div><h2>${t}</h2></div>`
+      + ev[k].map((d, g) => {
+        const id = k + g, kings = d.top.filter(x => x.rank === 1), isNew = x => seen && !seen[id].has(key(x));
+        now[id] = new Set(d.top.map(key));
+        const fresh = kings.find(isNew);
+        // 왕이 취소돼 2위가 올라온 경우는 이미 보이던 사람이라 축하 화면이 뜨지 않는다
+        if (fresh) queue.push(`<div style="--c:${COLOR[k]}"><p>${g + 1}학년 새로운 ${t}!</p><strong>${fresh.value}${u}</strong><p>${esc(fresh.who)}</p></div>`);
+        const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
+        return `<div class="gr"><h3>${g + 1}<br>학년</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
+          : `<div class="row k${fresh ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
+          + d.top.filter(x => x.rank > 1).map((x, n) => `<div class="row${isNew(x) ? ' new' : ''}${n > 1 ? ' x' : ''}"><b>${x.rank}</b><span>${esc(x.who)}</span><i>${x.value}${u}</i></div>`).join('')}</div></div>`;
+      }).join('') + '</section>';
+  }).join('');
+  seen = now;
+  if (!showing) party();
+}
+const TURN = ['grip', 'jump', 'bottle'];
+if (location.search === '?all') $('main').dataset.v = 'all';
+else setInterval(() => {
+  if (showing || !seen) return;
+  const m = $('main');
+  m.dataset.v = TURN[(TURN.indexOf(m.dataset.v) + 1) % TURN.length];
+  m.className = '';
+  void m.offsetWidth;
+  m.className = 'turn';
+}, 5000);
+function party() {
+  const h = queue.shift();
+  showing = !!h;
+  $('burst').className = h ? 'on' : '';
+  if (h) { $('burst').innerHTML = h; setTimeout(party, 3500); }
+}
+
+let last = '';
+async function load() {
+  let next = 2000;
+  try {
+    const r = await (await fetch(API, { signal: AbortSignal.timeout(12000) })).json();
+    if (!r.ok) throw 0;
+    const s = JSON.stringify(r.events);
+    if (s !== last) { render(r.events); last = s; }   // 바뀐 게 있을 때만 다시 그린다
+    $('stat').className = '';
+    $('stat').textContent = '실시간 · ' + new Date().toLocaleTimeString('ko-KR');
+  } catch {
+    next = 5000;
+    // 마지막 순위는 그대로 두고 계속 다시 시도한다
+    $('stat').className = 'bad';
+    $('stat').textContent = '인터넷 연결을 확인해 주세요. 다시 시도하는 중';
+  }
+  setTimeout(load, next);
+}
+load();
+
+// 화면이 꺼지지 않게 (https 에서만 됨)
+const awake = () => navigator.wakeLock?.request('screen').catch(() => {});
+awake();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
+document.addEventListener('click', awake);
+
+$('lights').innerHTML = '<path d="M0 4' + Array.from({ length: 8 }, () => 'q75 34 150 0').join('') + '" fill="none" stroke="#17324a" stroke-width="2.5"/>'
+  + Array.from({ length: 32 }, (_, i) => { const u = (i % 4 + .5) / 4; return `<circle cx="${(i + .5) * 37.5}" cy="${4 + 68 * u * (1 - u) + 7}" r="6.5" fill="${['#e2283b', '#ffc531', '#12894f', '#1c62d1'][i % 4]}" stroke="#17324a" stroke-width="2"/>`; }).join('');
+
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  const c = $('snow'), x = c.getContext('2d');
+  const f = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 2 + Math.random() * 4, v: .0005 + Math.random() * .0009 }));
+  const size = () => { c.width = innerWidth; c.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  (function draw(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = 'rgba(255,255,255,.9)';
+    for (const p of f) {
+      p.y = p.y > 1.02 ? -.02 : p.y + p.v;
+      x.beginPath(); x.arc((p.x + Math.sin(t / 2500 + p.r * 9) * .012) * c.width, p.y * c.height, p.r, 0, 7); x.fill();
+    }
+    requestAnimationFrame(draw);
+  })(0);
+}
+</script></body></html>
