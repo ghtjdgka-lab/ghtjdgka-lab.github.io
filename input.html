@@ -22,9 +22,9 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 .btn{display:grid;place-content:center;padding:0 18px;border:3px solid var(--ink);border-radius:14px;background:var(--gold);color:inherit;text-decoration:none}
 .cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
 form{display:grid;gap:14px}label{display:grid;gap:5px}
-.two{display:grid;grid-template-columns:1fr 1.6fr;gap:12px}
-input,select{width:100%;font-size:26px}
-#value{font-size:44px;text-align:center;min-height:80px}
+input{width:100%;font-size:26px}
+#who{min-height:1.4em;font-size:26px;color:var(--c)}::placeholder{color:#b9cbd8}
+.big{font-size:44px;text-align:center;min-height:80px}
 .go{background:var(--c);color:#fff;font-size:30px;min-height:74px}
 #msg{min-height:1.4em;color:#b3142a}
 #log{list-style:none;display:grid;gap:10px}
@@ -41,9 +41,10 @@ input,select{width:100%;font-size:26px}
   <div class="bar"><div class="seg" id="events" role="group" aria-label="코너"></div><a class="btn" href="./">순위판</a></div>
   <div class="cols">
    <form id="f" class="box" autocomplete="off">
-    <div class="seg" id="grades" role="group" aria-label="학년"></div>
-    <div class="two"><label>반<select id="cls" required></select></label><label>이름<input id="name" maxlength="20" required></label></div>
-    <label><span id="vl"></span><input id="value" required></label>
+    <label>학번 4자리<input id="sid" class="big" inputmode="numeric" maxlength="4" placeholder="1101" required></label>
+    <p id="who" role="status"></p>
+    <label id="nl" hidden>이름 (명단에 없는 학생, 비워도 돼요)<input id="name" maxlength="20"></label>
+    <label><span id="vl"></span><input id="value" class="big" required></label>
     <p id="msg" role="alert"></p>
     <button class="go">등록</button>
    </form>
@@ -62,7 +63,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let event = get('event', 'jump'), grade = 0, pw = get('pw', ''), items = get('items', []);
+let event = get('event', 'jump'), pw = get('pw', ''), items = get('items', []);
 // state: send 보낼 것 · ok 저장됨 · bad 거절됨 · cancel 취소 보낼 것 · gone 취소됨
 
 async function post(body) {
@@ -73,8 +74,8 @@ function save() {
   const done = items.filter(i => !['send', 'cancel'].includes(i.state)).slice(0, 10);
   items = items.filter(i => ['send', 'cancel'].includes(i.state) || done.includes(i));
   put('items', items);
-  const txt = i => ({ send: i.wait ? '인터넷 대기 중. 연결되면 저절로 보냅니다' : '보내는 중', ok: i.rank ? `${i.grade}학년 ${i.rank}위!` : '저장됨', bad: i.msg, cancel: '취소하는 중', gone: '취소됨' }[i.state]);
-  $('log').innerHTML = items.map(i => `<li class="${i.state}"><div>${EV[i.event].t} · ${i.grade}-${i.cls} ${esc(i.name)} · ${i.value}${EV[i.event].u}${i.state === 'ok' ? `<br><strong>${txt(i)}</strong>` : `<small>${esc(txt(i))}</small>`}</div>${['send', 'ok'].includes(i.state) ? `<button data-x="${i.id}">취소</button>` : ''}</li>`).join('') || '<li>아직 없습니다</li>';
+  const txt = i => ({ send: i.wait ? '인터넷 대기 중. 연결되면 저절로 보냅니다' : '보내는 중', ok: i.rank ? `${i.sid[0]}학년 ${i.rank}위!` : '저장됨', bad: i.msg, cancel: '취소하는 중', gone: '취소됨' }[i.state]);
+  $('log').innerHTML = items.map(i => `<li class="${i.state}"><div>${EV[i.event].t} · ${esc(i.sid)} ${esc(i.name || '')} · ${i.value}${EV[i.event].u}${i.state === 'ok' ? `<br><strong>${txt(i)}</strong>` : `<small>${esc(txt(i))}</small>`}</div>${['send', 'ok'].includes(i.state) ? `<button data-x="${i.id}">취소</button>` : ''}</li>`).join('') || '<li>아직 없습니다</li>';
 }
 let busy = false;
 async function flush() {
@@ -87,7 +88,7 @@ async function flush() {
       if (r.login) { showLogin(r.error); break; }
       if (!r.ok && !r.reject) throw 0;
       // 보내는 사이에 [취소]를 눌렀으면 취소가 이어서 나간다
-      if (i.state === was) { i.state = was === 'cancel' ? 'gone' : r.ok ? 'ok' : 'bad'; i.rank = r.rank; i.msg = r.error; }
+      if (i.state === was) { i.state = was === 'cancel' ? 'gone' : r.ok ? 'ok' : 'bad'; i.rank = r.rank; i.msg = r.error; i.name = r.name || i.name; }
       save();
     }
   } catch {
@@ -113,28 +114,44 @@ $('login').onsubmit = async e => {
 function draw() {
   document.body.className = event;
   $('events').innerHTML = Object.keys(EV).map(k => `<button type="button" data-e="${k}" aria-pressed="${k === event}">${EV[k].t}</button>`).join('');
-  $('grades').innerHTML = [1, 2, 3].map(g => `<button type="button" data-g="${g}" aria-pressed="${g === grade}">${g}학년</button>`).join('');
   $('vl').textContent = EV[event].l;
   $('value').inputMode = event === 'bottle' ? 'numeric' : 'decimal';
 }
-$('cls').innerHTML = '<option value="">선택</option>' + Array.from({ length: 15 }, (_, i) => `<option>${i + 1}</option>`).join('');
+// 4자리를 다 치면 이름을 띄우고 바로 기록 칸으로 넘어간다
+// 반은 1학년 6반, 2학년 8반, 3학년 7반까지
+const SID = /^(1[1-6]|2[1-8]|3[1-7])(0[1-9]|[1-3]\d|4[0-5])$/;
+$('sid').oninput = async () => {
+  const sid = $('sid').value = $('sid').value.replace(/\D/g, ''), m = SID.exec(sid);
+  $('msg').textContent = '';
+  $('who').textContent = '';
+  $('nl').hidden = true;
+  $('name').value = '';
+  if (sid.length < 4) return;
+  if (!m) { $('msg').textContent = '학번을 확인해 주세요 (예: 1101)'; return; }
+  const place = `${sid[0]}학년 ${sid[1]}반 ${+m[2]}번`;
+  $('who').textContent = place;
+  $('value').focus();
+  try {
+    const r = await post({ action: 'who', sid });
+    if ($('sid').value === sid && r.ok) { $('who').textContent = `${place} ${r.name}`; $('nl').hidden = !!r.name; }
+  } catch {}   // 이름을 못 찾아도 등록은 된다
+};
 $('events').onclick = e => { const k = e.target.dataset.e; if (k) { event = k; put('event', k); $('value').value = ''; $('msg').textContent = ''; draw(); } };
-$('grades').onclick = e => { if (e.target.dataset.g) { grade = +e.target.dataset.g; draw(); } };
 $('log').onclick = e => {
   const i = items.find(x => x.id === e.target.dataset.x);
   if (i) { i.state = 'cancel'; save(); flush(); }
 };
 $('f').onsubmit = e => {
   e.preventDefault();
-  const ev = EV[event], v = $('value').value.trim(), name = $('name').value.trim();
-  const err = !grade ? '학년을 눌러 주세요'
-    : !/^[가-힣A-Za-z ]{2,20}$/.test(name) ? '이름은 한글이나 영문으로 2자 이상 넣어 주세요'
+  const ev = EV[event], v = $('value').value.trim(), sid = $('sid').value.trim(), name = $('name').value.trim();
+  const err = !SID.test(sid) ? '학번을 확인해 주세요 (예: 1101)'
+    : name && !/^[가-힣A-Za-z ]{2,20}$/.test(name) ? '이름은 한글이나 영문으로 2자 이상 넣어 주세요'
     : !ev.re.test(v) || +v < ev.min || +v > ev.max ? `기록은 ${ev.min}~${ev.max} 사이 숫자로 넣어 주세요` : '';
   $('msg').textContent = err;
   if (err) return;
-  items.unshift({ id: crypto.randomUUID(), event, grade, cls: +$('cls').value, name, value: +v, state: 'send' });
+  items.unshift({ id: crypto.randomUUID(), event, sid, name, value: +v, state: 'send' });
   save(); flush();
-  $('f').reset(); grade = 0; draw(); document.activeElement.blur();
+  $('f').reset(); $('who').textContent = ''; $('nl').hidden = true; $('sid').focus();
 };
 // input.html#비밀번호 로 한 번 열면 그 기기에 저장하고 주소에서는 지운다. 다음부터 묻지 않는다
 if (location.hash.length > 1) {

@@ -28,9 +28,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1f
 /* 카드 위에 쌓인 눈 */
 .cap{position:absolute;left:-10px;right:-10px;top:-17px;width:calc(100% + 20px);height:34px;z-index:2}
 .top{flex:none;height:19vh;display:flex;background:var(--c);border-radius:15px 15px 0 0;overflow:hidden;border-bottom:4px solid var(--ink)}
-.pic{position:relative;height:100%;width:42%;flex:none;overflow:hidden;border-right:4px solid var(--ink)}
-.pic .in{position:absolute;width:100%;aspect-ratio:.9;top:0}
-.pic img{width:100%;height:100%;display:block}
+/* 그림은 자르지 않고 눈 장식 아래에 통째로 보인다 */
+.pic{height:100%;flex:none;padding:calc(20px + 1.4vh) 0 6px 1vw}
+.pic .in{position:relative;height:100%}
+.pic img{height:100%;width:auto;display:block}
 .hat{position:absolute}
 .top h2{flex:1;display:grid;place-content:center;padding-top:2vh;font:400 min(7vh,4.6vw)/1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
 .gr{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;border-bottom:3px solid var(--ink)}
@@ -59,9 +60,7 @@ main:not([data-v=all]){grid-template-columns:minmax(0,1fr)}
 main:not([data-v=all]) .card{display:none}
 main[data-v=jump] .jump,main[data-v=grip] .grip,main[data-v=bottle] .bottle{display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr))}
 main:not([data-v=all]) .x{display:flex}
-main:not([data-v=all]) .top{grid-column:1/-1;height:22vh}
-main:not([data-v=all]) .pic{width:26%}
-main:not([data-v=all]) .pic .in{top:-.6vw}
+main:not([data-v=all]) .top{grid-column:1/-1;height:32vh}
 main:not([data-v=all]) .top h2{font-size:min(13vh,9vw)}
 main:not([data-v=all]) .gr{grid-template:auto minmax(0,1fr)/minmax(0,1fr);border-bottom:0;border-right:3px solid var(--ink)}
 main:not([data-v=all]) .gr:last-child{border:0}
@@ -70,25 +69,33 @@ main:not([data-v=all]) .gr h3 br{display:none}
 main:not([data-v=all]) .row{font-size:min(4.2vh,2.2vw)}
 main:not([data-v=all]) .row.k{font-size:min(5vh,2.5vw)}
 main:not([data-v=all]) .row.k i{font-size:min(8vh,4vw)}
-main.turn{animation:turn .5s}
-@keyframes turn{from{opacity:0;transform:translateX(5vw)}}
+/* 화면 전체가 책장처럼 왼쪽으로 넘어간다: 지금 장이 위에서 넘어가고 다음 장이 밑에서 드러난다 */
+::view-transition{background:var(--sky)}
+::view-transition-image-pair(root){isolation:auto}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:1.1s;animation-timing-function:cubic-bezier(.45,.05,.35,1);animation-fill-mode:both}
+::view-transition-old(root){z-index:2;transform-origin:0 50%;backface-visibility:hidden;animation-name:leaf}
+::view-transition-new(root){z-index:1;animation-name:under}
+@keyframes leaf{from{transform:perspective(220vw) rotateY(0);filter:none}to{transform:perspective(220vw) rotateY(-100deg);filter:brightness(.6)}}
+@keyframes under{from{filter:brightness(.65)}to{filter:none}}
+/* 위 기능이 없는 오래된 태블릿: 화면 전체가 옆에서 밀려 들어온다 */
+body.turn{animation:turn .7s cubic-bezier(.3,.7,.3,1)}
+@keyframes turn{from{transform:translateX(100vw)}}
 /* 세로 태블릿·휴대폰 */
 @media (orientation:portrait){
  body{height:auto;overflow:auto}
  header{padding:0 4vw 26px}h1{font-size:6vw;white-space:nowrap}.sub{font-size:max(13px,2.4vw)}
  main{grid-template-columns:minmax(0,1fr);gap:34px;padding:0 4vw 30px}
- .top{height:22vw}.pic{width:32%}.top h2{font-size:10vw}
+ .top{height:22vw}.top h2{font-size:10vw}
  .gr h3{width:12vw;font-size:4vw}.in2{padding:10px 14px;gap:6px}
  .row,.empty{font-size:3.6vw;gap:10px}.row.k{font-size:4.4vw}.row.k i{font-size:7.4vw}
- main:not([data-v=all]) .card{grid-template:none}
- main:not([data-v=all]) .top{height:22vw}
- main:not([data-v=all]) .pic{width:36%}main:not([data-v=all]) .pic .in{top:0}
+ main:not([data-v=all]) .card{grid-template:auto/minmax(0,1fr);grid-auto-rows:1fr}
+ main:not([data-v=all]) .top{height:27vw}
  main:not([data-v=all]) .top h2{font-size:12vw}
  main:not([data-v=all]) .gr{border-right:0;border-bottom:3px solid var(--ink)}
  main:not([data-v=all]) .gr{grid-template:none/auto minmax(0,1fr)}
  main:not([data-v=all]) .gr h3{width:12vw;font-size:4vw;border-bottom:0;border-right:3px solid var(--ink)}
  main:not([data-v=all]) .gr h3 br{display:inline}
- main:not([data-v=all]) .row{font-size:3.8vw}main:not([data-v=all]) .row.k{font-size:4.8vw}main:not([data-v=all]) .row.k i{font-size:8vw}
+ main:not([data-v=all]) .in2{padding:4px 14px;gap:3px}main:not([data-v=all]) .row{font-size:3.5vw}main:not([data-v=all]) .row.k{font-size:4.6vw}main:not([data-v=all]) .row.k i{font-size:8vw}
  #burst strong{font-size:16vw}#burst p{font-size:6vw}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}#snow{display:none}}
@@ -101,9 +108,9 @@ main.turn{animation:turn .5s}
 <script>
 const API = location.hostname === 'localhost' ? '/api' : 'https://script.google.com/macros/s/AKfycbyWnJa2ud99Vc9E8sadD_vPFM3u4ZSqVKCmkL6H6hqgiJc8HJDGoPnJOaYrG2Azd1YG/exec';
 const EV = {
-  jump: { t: '제멀왕', u: 'cm', hat: 'left:22%;top:-3%;width:38%;transform:rotate(-14deg)' },
-  grip: { t: '악력왕', u: 'kg', hat: 'left:24%;top:-1%;width:48%;transform:rotate(-4deg)' },
-  bottle: { t: '물병왕', u: '번', hat: 'left:55%;top:10%;width:32%;transform:rotate(5deg)' },
+  jump: { t: '제멀왕', u: 'cm', hat: 'left:17.5%;top:-10%;width:31%;transform:rotate(-14deg)' },
+  grip: { t: '악력왕', u: 'kg', hat: 'left:28.6%;top:-6%;width:44%;transform:rotate(-4deg)' },
+  bottle: { t: '물병왕', u: '번', hat: 'left:56.8%;top:3.6%;width:30%;transform:rotate(5deg)' },
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -118,7 +125,7 @@ function render(ev) {
   const now = {};
   $('main').innerHTML = Object.keys(EV).map(k => {
     const { t, u, hat } = EV[k];
-    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.jpg" alt="">${HAT(hat)}</div></div><h2>${t}</h2></div>`
+    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.webp" alt="">${HAT(hat)}</div></div><h2>${t}</h2></div>`
       + ev[k].map((d, g) => {
         const id = k + g, kings = d.top.filter(x => x.rank === 1), isNew = x => seen && !seen[id].has(key(x));
         now[id] = new Set(d.top.map(key));
@@ -138,11 +145,13 @@ const TURN = ['grip', 'jump', 'bottle'];
 if (location.search === '?all') $('main').dataset.v = 'all';
 else setInterval(() => {
   if (showing || !seen) return;
-  const m = $('main');
-  m.dataset.v = TURN[(TURN.indexOf(m.dataset.v) + 1) % TURN.length];
-  m.className = '';
-  void m.offsetWidth;
-  m.className = 'turn';
+  const m = $('main'), flip = () => { m.dataset.v = TURN[(TURN.indexOf(m.dataset.v) + 1) % TURN.length]; };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return flip();
+  if (document.startViewTransition) return document.startViewTransition(flip).ready.catch(() => {});
+  flip();
+  document.body.className = '';
+  void document.body.offsetWidth;
+  document.body.className = 'turn';
 }, 5000);
 function party() {
   const h = queue.shift();
