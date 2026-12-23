@@ -13,7 +13,7 @@
 :root{--h:1vh;--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--sky:#cfeeff;--snow:#fff}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:calc(var(--h)*100);height:calc(var(--h)*100);display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
+body,.leaf{min-height:calc(var(--h)*100);height:calc(var(--h)*100);display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
  background:linear-gradient(#a9defc,var(--sky) 45%,#f4fbff)}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 header,main,.lights{position:relative}
@@ -78,21 +78,19 @@ main:not([data-v=all]) .gr h3 br{display:none}
 main:not([data-v=all]) .row{font-size:min(calc(var(--h)*4.2),2.2vw)}
 main:not([data-v=all]) .row.k{font-size:min(calc(var(--h)*5),2.5vw)}
 main:not([data-v=all]) .row.k i{font-size:min(calc(var(--h)*8),4vw)}
-/* 화면 전체가 책장처럼 왼쪽으로 넘어간다: 지금 장이 위에서 넘어가고 다음 장이 밑에서 드러난다 */
-::view-transition{background:var(--sky)}
-::view-transition-image-pair(root){isolation:auto}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:1.1s;animation-timing-function:cubic-bezier(.45,.05,.35,1);animation-fill-mode:both}
-::view-transition-old(root){z-index:2;transform-origin:0 50%;backface-visibility:hidden;animation-name:leaf}
-::view-transition-new(root){z-index:1;animation-name:under}
-@keyframes leaf{from{transform:perspective(220vw) rotateY(0);filter:none}to{transform:perspective(220vw) rotateY(-100deg);filter:brightness(.6)}}
-@keyframes under{from{filter:brightness(.65)}to{filter:none}}
-/* 위 기능이 없는 오래된 태블릿: 화면 전체가 옆에서 밀려 들어온다 */
-body.turn{animation:turn .7s cubic-bezier(.3,.7,.3,1)}
-@keyframes turn{from{transform:translateX(100vw)}}
+/* 책장 넘김: 지금 장(.leaf)이 접히는 선까지만 보이고, 접힌 뒷면(.back)이 그 선에 비쳐 넘어간다 */
+#turn{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
+#turn *{animation:none!important}
+#turn>*{position:absolute;top:0;left:0;will-change:transform}
+.leaf{width:100%}
+.back,.edge{height:100%;transform-origin:0 0}
+.back{width:100%;background:linear-gradient(90deg,#fff 40%,#eef4f8 85%,#d5e2ea)}
+.edge{width:5vw;background:linear-gradient(90deg,rgba(10,30,50,.3),transparent)}
+.fold{width:100px;height:100px;transform-origin:0 0;background:linear-gradient(90deg,transparent,rgba(10,30,50,.05) 18%,rgba(10,30,50,.2) 34%,rgba(255,255,255,.75) 43%,rgba(10,30,50,.22) 50%,rgba(10,30,50,.4) 50.1%,rgba(10,30,50,.14) 65%,transparent)}
 /* 세로 태블릿·휴대폰 */
 @media (orientation:portrait){
  :root{--u:min(1vw,calc(var(--h)*.7))}
- body{height:auto;overflow:auto}
+ body,.leaf{height:auto}body{overflow:auto}
  header{padding:0 calc(var(--u)*4) 26px}h1{font-size:calc(var(--u)*6);white-space:nowrap}.sub{font-size:max(13px,calc(var(--u)*2.4))}
  main{grid-template-columns:minmax(0,1fr);gap:34px;padding:0 calc(var(--u)*4) 30px}
  .top{height:calc(var(--u)*22)}.top h2{font-size:calc(var(--u)*10)}
@@ -165,17 +163,50 @@ function render(ev) {
   seen = now; best = top1;
   if (!showing) party();
 }
+// 종이 한 장을 오른쪽 아래에서 잡아 왼쪽으로 넘긴다. 접히는 선은 살짝 기울었다가 끝에서 다시 선다
+function turn(flip) {
+  const old = $('turn');
+  if (old) old.remove();
+  const box = document.createElement('div');
+  box.id = 'turn';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<div class="leaf"></div><div class="edge"></div><div class="back"></div><div class="fold"></div>';
+  const [leaf, edge, back, fold] = box.children;
+  document.querySelectorAll('body>.lights,body>header,body>main').forEach(e => leaf.appendChild(e.cloneNode(true)));
+  document.body.appendChild(box);
+  const w = box.clientWidth, h = box.clientHeight, poly = (...p) => `polygon(${p.map(([x, y]) => x + 'px ' + y + 'px').join()})`;
+  const draw = t => {
+    const f = w * (1 + Math.cos(Math.PI * t)) / 2, k = .28 * Math.sin(Math.PI * t), top = f + k * h / 2, bot = f - k * h / 2;
+    leaf.style.clipPath = poly([0, 0], [top, 0], [bot, h], [0, h]);
+    back.style.clipPath = poly([top, 0], [w, 0], [w, h], [bot, h]);
+    // 접히는 선에 대한 거울상
+    const q = 1 + k * k, a = 2 * k * k / q - 1, b = -2 * k / q, d = 2 / q - 1;
+    const mirror = `matrix(${a},${b},${b},${d},${f - a * f - b * h / 2},${h / 2 - b * f - d * h / 2})`;
+    back.style.transform = mirror;
+    edge.style.transform = mirror + ` translateX(${w}px)`;
+    edge.style.opacity = Math.min(1, (w - f) / 60);
+    const s = Math.min(w - f, w * .22);
+    fold.style.transform = `translate(${f}px,${h / 2}px) rotate(${Math.atan(k)}rad) scale(${s / 50},${h / 40}) translate(-50px,-50px)`;
+  };
+  draw(0);
+  flip();
+  let t0;
+  requestAnimationFrame(function step(now) {
+    if (!box.isConnected) return;
+    if (t0 === undefined) t0 = now;
+    const t = (now - t0) / 1500;
+    if (t >= 1) return box.remove();
+    draw(t);
+    requestAnimationFrame(step);
+  });
+}
 const TURN = ['grip', 'jump', 'bottle'];
 if (location.search === '?all') $('main').dataset.v = 'all';
 else setInterval(() => {
   if (!seen) return;
   const m = $('main'), flip = () => { m.dataset.v = TURN[(TURN.indexOf(m.dataset.v) + 1) % TURN.length]; };
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return flip();
-  if (document.startViewTransition) return document.startViewTransition(flip).ready.catch(() => {});
-  flip();
-  document.body.className = '';
-  void document.body.offsetWidth;
-  document.body.className = 'turn';
+  turn(flip);
 }, 5000);
 function party() {
   const h = queue.shift();
