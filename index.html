@@ -194,7 +194,7 @@ function turn(flip) {
   requestAnimationFrame(function step(now) {
     if (!box.isConnected) return;
     if (t0 === undefined) t0 = now;
-    const t = (now - t0) / 800;
+    const t = (now - t0) / 500;
     if (t >= 1) return box.remove();
     draw(t);
     requestAnimationFrame(step);
