@@ -147,7 +147,7 @@ const CROWN = '<svg viewBox="0 0 48 40" role="img" aria-label="1위"><path d="M5
 const COLOR = { jump: 'var(--red)', grip: '#1c62d1', bottle: 'var(--green)' };
 const key = x => x.who + '|' + x.value;
 const TURN = ['grip', 'jump', 'bottle'];
-let seen = null, best = {}, queue = [], showing = false;
+let seen = null, best = {}, queue = [], shown = null;
 function render(ev, te) {
   const now = {}, top1 = {};
   const group = (k, id, d, name, h) => {
@@ -157,7 +157,7 @@ function render(ev, te) {
     top1[id] = kings.length ? kings[0].value : null;
     // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
     const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
-    if (fresh) queue.push(`<div style="--c:${COLOR[k]}">${name} ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>`);
+    if (fresh) queue.push({ id, v: fresh.value, html: `<div style="--c:${COLOR[k]}">${name} ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>` });
     const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
     return `<div class="gr"><h3>${h}</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
       : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
@@ -171,7 +171,7 @@ function render(ev, te) {
   TURN.length = 3;
   if (te && Object.keys(te).some(k => te[k].count)) TURN.push('teacher');
   seen = now; best = top1;
-  if (!showing) party();
+  party();
 }
 // 종이 한 장을 오른쪽 아래에서 잡아 왼쪽으로 넘긴다. 접히는 선은 살짝 기울었다가 끝에서 다시 선다
 function turn(flip) {
@@ -222,13 +222,18 @@ else setInterval(() => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return flip();
   turn(flip);
 }, 5000);
+// 신기록 띠는 1분. 다른 신기록이 기다리면 10초 만에 넘기고, 취소되거나 더 높은 기록이 나오면 바로 내린다
 function party() {
-  const h = queue.shift();
-  showing = !!h;
-  $('burst').className = h ? 'on' : '';
-  $('burst').parentNode.className = h ? 'hot' : '';
-  if (h) { $('burst').innerHTML = h; setTimeout(party, 10000); }
+  const live = x => best[x.id] === x.v, age = shown && Date.now() - shown.at;
+  queue = queue.filter(live);
+  if (shown && live(shown) && age < (queue.length ? 10000 : 60000)) return;
+  if (!shown && !queue.length) return;
+  shown = queue.shift() || null;
+  if (shown) { shown.at = Date.now(); $('burst').innerHTML = shown.html; }
+  $('burst').className = shown ? 'on' : '';
+  $('burst').parentNode.className = shown ? 'hot' : '';
 }
+setInterval(party, 500);
 
 let last = '';
 async function load() {
