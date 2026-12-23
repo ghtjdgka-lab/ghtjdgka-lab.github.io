@@ -112,6 +112,8 @@ const EV = {
   grip: { t: '악력왕', u: 'kg', hat: 'left:28.6%;top:-6%;width:44%;transform:rotate(-4deg)' },
   bottle: { t: '물병왕', u: '번', hat: 'left:56.8%;top:3.6%;width:30%;transform:rotate(5deg)' },
 };
+// 오래된 태블릿 브라우저에는 AbortSignal.timeout 이 없다
+const limit = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const HAT = s => `<svg class="hat" style="${s}" viewBox="0 0 120 84" aria-hidden="true"><path d="M16 64C20 26 52 4 78 10c18 4 28 20 27 36-8-8-14-8-18-4l8 22Z" fill="#e2283b" stroke="#17324a" stroke-width="4" stroke-linejoin="round"/><rect x="7" y="57" width="98" height="22" rx="11" fill="#fff" stroke="#17324a" stroke-width="4"/><circle cx="105" cy="49" r="11" fill="#fff" stroke="#17324a" stroke-width="4"/></svg>`;
@@ -164,7 +166,7 @@ let last = '';
 async function load() {
   let next = 2000;
   try {
-    const r = await (await fetch(API, { signal: AbortSignal.timeout(12000) })).json();
+    const r = await (await fetch(API, { signal: limit(12000) })).json();
     if (!r.ok) throw 0;
     const s = JSON.stringify(r.events);
     if (s !== last) { render(r.events); last = s; }   // 바뀐 게 있을 때만 다시 그린다
