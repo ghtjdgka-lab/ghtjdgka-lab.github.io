@@ -78,15 +78,18 @@ main:not([data-v=all]) .gr h3 br{display:none}
 main:not([data-v=all]) .row{font-size:min(calc(var(--h)*4.2),2.2vw)}
 main:not([data-v=all]) .row.k{font-size:min(calc(var(--h)*5),2.5vw)}
 main:not([data-v=all]) .row.k i{font-size:min(calc(var(--h)*8),4vw)}
-/* 책장 넘김: 지금 장(.leaf)이 접히는 선까지만 보이고, 접힌 뒷면(.back)이 그 선에 비쳐 넘어간다 */
+/* 책장 넘김: 접히는 선의 왼쪽만 보이는 창(.clip) 안에 지금 장(.leaf)과 거울로 비친 뒷면(.back)이 있다.
+   다시 그리지 않고 옮기기만 해서(transform) 느린 태블릿에서도 깨지지 않는다 */
 #turn{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
 #turn *{animation:none!important}
-#turn>*{position:absolute;top:0;left:0;will-change:transform}
+#turn .clip,#turn .hold,.leaf,.edge,.back,.fold{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#turn .clip{overflow:hidden}
+#turn .hold{width:100vw;height:100%}
 .leaf{width:100%}
-.back,.edge{height:100%;transform-origin:0 0}
+.back,.edge{height:100%}
 .back{width:100%;background:linear-gradient(90deg,#fff 40%,#eef4f8 85%,#d5e2ea)}
 .edge{width:5vw;background:linear-gradient(90deg,rgba(10,30,50,.3),transparent)}
-.fold{width:100px;height:100px;transform-origin:0 0;background:linear-gradient(90deg,transparent,rgba(10,30,50,.05) 18%,rgba(10,30,50,.2) 34%,rgba(255,255,255,.75) 43%,rgba(10,30,50,.22) 50%,rgba(10,30,50,.4) 50.1%,rgba(10,30,50,.14) 65%,transparent)}
+.fold{background:linear-gradient(90deg,transparent,rgba(10,30,50,.05) 18%,rgba(10,30,50,.2) 34%,rgba(255,255,255,.75) 43%,rgba(10,30,50,.22) 50%,rgba(10,30,50,.4) 50.1%,rgba(10,30,50,.14) 65%,transparent)}
 /* 세로 태블릿·휴대폰 */
 @media (orientation:portrait){
  :root{--u:min(1vw,calc(var(--h)*.7))}
@@ -146,7 +149,7 @@ function render(ev) {
   const now = {}, top1 = {};
   $('main').innerHTML = Object.keys(EV).map(k => {
     const { t, u, hat } = EV[k];
-    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.webp" alt="">${HAT(hat)}</div></div><h2>${t}</h2></div>`
+    return `<section class="card ${k}">${CAP}<div class="top"><div class="pic"><div class="in"><img src="${k}.webp" alt="" decoding="sync">${HAT(hat)}</div></div><h2>${t}</h2></div>`
       + ev[k].map((d, g) => {
         const id = k + g, kings = d.top.filter(x => x.rank === 1), isNew = x => seen && !seen[id].has(key(x));
         now[id] = new Set(d.top.map(key));
@@ -170,30 +173,35 @@ function turn(flip) {
   const box = document.createElement('div');
   box.id = 'turn';
   box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = '<div class="leaf"></div><div class="edge"></div><div class="back"></div><div class="fold"></div>';
-  const [leaf, edge, back, fold] = box.children;
+  box.innerHTML = '<div class="clip"><div class="hold"><div class="leaf"></div><div class="edge"></div><div class="back"></div></div></div><div class="fold"></div>';
+  const [clip, fold] = box.children, hold = clip.firstChild, [leaf, edge, back] = hold.children;
   document.querySelectorAll('body>.lights,body>header,body>main').forEach(e => leaf.appendChild(e.cloneNode(true)));
   document.body.appendChild(box);
-  const w = box.clientWidth, h = box.clientHeight, poly = (...p) => `polygon(${p.map(([x, y]) => x + 'px ' + y + 'px').join()})`;
+  const w = box.clientWidth, h = box.clientHeight, L = 2 * (w + h), F = w * .44, H = 2 * h;
+  clip.style.width = clip.style.height = L + 'px';
+  hold.style.width = w + 'px';
+  hold.style.height = h + 'px';
+  fold.style.width = F + 'px';
+  fold.style.height = H + 'px';
   const draw = t => {
-    const f = w * (1 + Math.cos(Math.PI * t)) / 2, k = .28 * Math.sin(Math.PI * t), top = f + k * h / 2, bot = f - k * h / 2;
-    leaf.style.clipPath = poly([0, 0], [top, 0], [bot, h], [0, h]);
-    back.style.clipPath = poly([top, 0], [w, 0], [w, h], [bot, h]);
+    const f = w * (1 + Math.cos(Math.PI * t)) / 2, k = .28 * Math.sin(Math.PI * t), r = Math.atan(k);
+    clip.style.transform = `translate(${f}px,${h / 2}px) rotate(${r}rad) translate(${-L}px,${-L / 2}px)`;
+    hold.style.transform = `translate(${L}px,${L / 2}px) rotate(${-r}rad) translate(${-f}px,${-h / 2}px)`;
     // 접히는 선에 대한 거울상
     const q = 1 + k * k, a = 2 * k * k / q - 1, b = -2 * k / q, d = 2 / q - 1;
     const mirror = `matrix(${a},${b},${b},${d},${f - a * f - b * h / 2},${h / 2 - b * f - d * h / 2})`;
     back.style.transform = mirror;
     edge.style.transform = mirror + ` translateX(${w}px)`;
     edge.style.opacity = Math.min(1, (w - f) / 60);
-    const s = Math.min(w - f, w * .22);
-    fold.style.transform = `translate(${f}px,${h / 2}px) rotate(${Math.atan(k)}rad) scale(${s / 50},${h / 40}) translate(-50px,-50px)`;
+    fold.style.transform = `translate(${f}px,${h / 2}px) rotate(${r}rad) scaleX(${Math.min(1, (w - f) / (w * .22))}) translate(${-F / 2}px,${-H / 2}px)`;
   };
   draw(0);
   flip();
-  let t0;
+  let t0, n = 0;
   requestAnimationFrame(function step(now) {
     if (!box.isConnected) return;
-    if (t0 === undefined) t0 = now;
+    // 첫 두 장면은 종이를 준비할 시간으로 쓴다 (처음에 툭 튀지 않게)
+    if (n++ < 2) t0 = now;
     const t = (now - t0) / 500;
     if (t >= 1) return box.remove();
     draw(t);
@@ -254,13 +262,14 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
   const size = () => { c.width = innerWidth; c.height = innerHeight; };
   size(); addEventListener('resize', size);
   (function draw(t) {
+    requestAnimationFrame(draw);
+    if ($('turn')) return;   // 책장이 넘어가는 동안은 눈을 멈춰 힘을 아낀다
     x.clearRect(0, 0, c.width, c.height);
     x.fillStyle = 'rgba(255,255,255,.9)';
     for (const p of f) {
       p.y = p.y > 1.02 ? -.02 : p.y + p.v;
       x.beginPath(); x.arc((p.x + Math.sin(t / 2500 + p.r * 9) * .012) * c.width, p.y * c.height, p.r, 0, 7); x.fill();
     }
-    requestAnimationFrame(draw);
   })(0);
 }
 </script></body></html>
