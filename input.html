@@ -40,11 +40,11 @@ input{width:100%;font-size:26px}
  <div id="app" class="wrap" hidden>
   <div class="bar"><div class="seg" id="events" role="group" aria-label="코너"></div><a class="btn" href="./">순위판</a></div>
   <div class="cols">
-   <form id="f" class="box" autocomplete="off">
-    <label>학번 4자리<input id="sid" class="big" inputmode="numeric" maxlength="4" placeholder="1101" required></label>
+   <form id="f" class="box" autocomplete="off" novalidate>
+    <label>학번 4자리<input id="sid" class="big" inputmode="numeric" enterkeyhint="next" maxlength="4" placeholder="1101" required></label>
     <p id="who" role="status"></p>
-    <label id="nl" hidden>이름 (명단에 없는 학생, 비워도 돼요)<input id="name" maxlength="20"></label>
-    <label><span id="vl"></span><input id="value" class="big" required></label>
+    <label id="nl" hidden>이름 (명단에 없는 학생, 비워도 돼요)<input id="name" maxlength="20" enterkeyhint="next"></label>
+    <label><span id="vl"></span><input id="value" class="big" enterkeyhint="done" required></label>
     <p id="msg" role="alert"></p>
     <button class="go">등록</button>
    </form>
@@ -101,7 +101,7 @@ setInterval(flush, 8000);
 addEventListener('online', flush);
 
 function showLogin(m) { $('login').hidden = false; $('app').hidden = true; $('lmsg').textContent = m || ''; }
-function showApp() { $('login').hidden = true; $('app').hidden = false; draw(); save(); flush(); }
+function showApp() { $('login').hidden = true; $('app').hidden = false; draw(); save(); flush(); $('sid').focus(); }
 $('login').onsubmit = async e => {
   e.preventDefault();
   pw = $('pw').value.trim();
@@ -133,13 +133,20 @@ $('sid').oninput = async () => {
   $('value').focus();
   try {
     const r = await post({ action: 'who', sid });
-    if ($('sid').value === sid && r.ok) { $('who').textContent = `${place} ${r.name}`; $('nl').hidden = !!r.name; }
+    if ($('sid').value === sid && r.ok) { $('who').textContent = `${place} ${r.name}`; $('nl').hidden = !!r.name; if (!r.name && !$('value').value) $('name').focus(); }
   } catch {}   // 이름을 못 찾아도 등록은 된다
 };
-$('events').onclick = e => { const k = e.target.dataset.e; if (k) { event = k; put('event', k); $('value').value = ''; $('msg').textContent = ''; draw(); } };
+$('events').onclick = e => { const k = e.target.dataset.e; if (k) { event = k; put('event', k); $('value').value = ''; $('msg').textContent = ''; draw(); $(SID.test($('sid').value) ? 'value' : 'sid').focus(); } };
 $('log').onclick = e => {
   const i = items.find(x => x.id === e.target.dataset.x);
   if (i) { i.state = 'cancel'; save(); flush(); }
+};
+// 엔터: 학번 → (전학생이면 이름) → 기록 → 등록 → 다시 학번
+$('f').onkeydown = e => {
+  if (e.key !== 'Enter' || e.isComposing || $('value').value || !['sid', 'name'].includes(e.target.id)) return;
+  e.preventDefault();
+  if (!SID.test($('sid').value)) { $('msg').textContent = '학번을 확인해 주세요 (예: 1101)'; $('sid').select(); }
+  else (e.target.id === 'sid' && !$('nl').hidden ? $('name') : $('value')).focus();
 };
 $('f').onsubmit = e => {
   e.preventDefault();
@@ -148,7 +155,7 @@ $('f').onsubmit = e => {
     : name && !/^[가-힣A-Za-z ]{2,20}$/.test(name) ? '이름은 한글이나 영문으로 2자 이상 넣어 주세요'
     : !ev.re.test(v) || +v < ev.min || +v > ev.max ? `기록은 ${ev.min}~${ev.max} 사이 숫자로 넣어 주세요` : '';
   $('msg').textContent = err;
-  if (err) return;
+  if (err) { (!SID.test(sid) ? $('sid') : err.startsWith('이름') ? $('name') : $('value')).select(); return; }
   items.unshift({ id: crypto.randomUUID(), event, sid, name, value: +v, state: 'send' });
   save(); flush();
   $('f').reset(); $('who').textContent = ''; $('nl').hidden = true; $('sid').focus();
