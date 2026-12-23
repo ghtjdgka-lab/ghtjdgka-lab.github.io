@@ -19,6 +19,7 @@ header{flex:none;display:flex;align-items:center;justify-content:space-between;g
 h1{font:400 min(7.4vh,5vw)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.16em var(--red);paint-order:stroke fill}
 .sub{font-size:min(2.8vh,2vw);text-align:right;line-height:1.35;margin-left:auto}
 .btn{flex:none;color:#fff;background:var(--green);border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:max(16px,2.6vh);text-decoration:none}
+[hidden]{display:none!important}
 .btn:focus-visible{outline:4px solid var(--gold)}
 #stat.bad{color:#b3142a}
 main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;padding:0 2.2vw 2.4vh}
@@ -94,7 +95,7 @@ main.turn{animation:turn .5s}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
-<header><h1>오늘의 왕을 찾아라!</h1><div class="sub">인공지능스포츠융합반 · 체력활동실<div id="stat" role="status">기록을 불러오는 중</div></div><a class="btn" href="input.html">기록 입력</a></header>
+<header><h1>오늘의 왕을 찾아라!</h1><div class="sub">인공지능스포츠융합반 · 체력활동실<div id="stat" role="status">기록을 불러오는 중</div></div><a class="btn" id="go" href="input.html" hidden>기록 입력</a></header>
 <main id="main" data-v="grip"></main>
 <div id="burst" role="status"></div>
 <script>
@@ -169,6 +170,9 @@ async function load() {
   setTimeout(load, next);
 }
 load();
+
+// 기록을 넣는 기기(비밀번호가 저장된 기기)에서만 버튼을 보인다
+try { $('go').hidden = !localStorage.getItem('pw'); } catch {}
 
 // 화면이 꺼지지 않게 (https 에서만 됨)
 const awake = () => navigator.wakeLock?.request('screen').catch(() => {});

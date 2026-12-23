@@ -136,5 +136,11 @@ $('f').onsubmit = e => {
   save(); flush();
   $('f').reset(); grade = 0; draw(); document.activeElement.blur();
 };
+// input.html#비밀번호 로 한 번 열면 그 기기에 저장하고 주소에서는 지운다. 다음부터 묻지 않는다
+if (location.hash.length > 1) {
+  try { pw = decodeURIComponent(location.hash.slice(1)); } catch { pw = location.hash.slice(1); }
+  put('pw', pw);
+  history.replaceState(null, '', location.pathname);
+}
 pw ? showApp() : showLogin();
 </script></body></html>
