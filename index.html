@@ -5,54 +5,55 @@
 <title>오늘의 왕 순위판</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
-:root{--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--sky:#cfeeff;--snow:#fff}
+:root{--h:1vh;--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--sky:#cfeeff;--snow:#fff}
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;height:100vh;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
+body{min-height:calc(var(--h)*100);height:calc(var(--h)*100);display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
  background:linear-gradient(#a9defc,var(--sky) 45%,#f4fbff)}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 header,main,.lights{position:relative}
-.lights{flex:none;display:block;width:100%;height:4.4vh}
+.lights{flex:none;display:block;width:100%;height:calc(var(--h)*4.4)}
 .lights circle{animation:tw 2.4s infinite alternate}
 .lights circle:nth-of-type(2n){animation-delay:-1.2s}
 @keyframes tw{to{opacity:.45}}
-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:2vw;padding:0 2.2vw 2.6vh}
-h1{font:400 min(7.4vh,5vw)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.16em var(--red);paint-order:stroke fill}
-.sub{font-size:min(2.8vh,2vw);text-align:right;line-height:1.35;margin-left:auto}
-.btn{flex:none;color:#fff;background:var(--green);border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:max(16px,2.6vh);text-decoration:none}
+header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:2vw;padding:0 2.2vw calc(var(--h)*2.6)}
+h1{font:400 min(calc(var(--h)*7.4),5vw)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.16em var(--red);paint-order:stroke fill}
+.sub{font-size:min(calc(var(--h)*2.8),2vw);text-align:right;line-height:1.35;margin-left:auto}
+.btn{flex:none;color:#fff;background:var(--green);border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:max(16px,calc(var(--h)*2.6));text-decoration:none}
 [hidden]{display:none!important}
 .btn:focus-visible{outline:4px solid var(--gold)}
 #stat.bad{color:#b3142a}
-main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;padding:0 2.2vw 2.4vh}
+main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;padding:0 2.2vw calc(var(--h)*2.4)}
 .card{--c:var(--red);position:relative;min-height:0;display:flex;flex-direction:column;background:var(--snow);border:4px solid var(--ink);border-radius:20px}
 .card.jump{--c:var(--red)}.card.grip{--c:#1c62d1}.card.bottle{--c:var(--green)}
 /* 카드 위에 쌓인 눈 */
 .cap{position:absolute;left:-10px;right:-10px;top:-17px;width:calc(100% + 20px);height:34px;z-index:2}
-.top{flex:none;height:19vh;display:flex;background:var(--c);border-radius:15px 15px 0 0;overflow:hidden;border-bottom:4px solid var(--ink)}
+.top{flex:none;height:calc(var(--h)*19);display:flex;background:var(--c);border-radius:15px 15px 0 0;overflow:hidden;border-bottom:4px solid var(--ink)}
 /* 그림은 자르지 않고 눈 장식 아래에 통째로 보인다 */
-.pic{height:100%;flex:none;padding:calc(20px + 1.4vh) 0 6px 1vw}
+.pic{height:100%;flex:none;padding:calc(20px + calc(var(--h)*1.4)) 0 6px 1vw}
+.jump .pic{padding-top:calc(36px + var(--h)*1.4)} /* 뛰는 캐릭터는 모자가 높아 눈에 가린다 */
 .pic .in{position:relative;height:100%}
 .pic img{height:100%;width:auto;display:block}
 .hat{position:absolute}
-.top h2{flex:1;display:grid;place-content:center;padding-top:2vh;font:400 min(7vh,4.6vw)/1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
+.top h2{flex:1;display:grid;place-content:center;padding-top:calc(var(--h)*2);font:400 min(calc(var(--h)*7),4.6vw)/1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
 .gr{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;border-bottom:3px solid var(--ink)}
 .gr:last-child{border:0}
-.gr h3{display:grid;place-content:center;width:3.6vw;font:400 min(3.2vh,2vw)/1.15 Jua;text-align:center;background:#e4f3fb;border-right:3px solid var(--ink)}
+.gr h3{display:grid;place-content:center;width:3.6vw;font:400 min(calc(var(--h)*3.2),2vw)/1.15 Jua;text-align:center;background:#e4f3fb;border-right:3px solid var(--ink)}
 .gr:last-child h3{border-radius:0 0 0 15px}
-.in2{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:.5vh 1vw}
-.row{display:flex;align-items:center;gap:.7vw;white-space:nowrap;font-size:min(3vh,1.8vw)}
+.in2{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:calc(var(--h)*.5) 1vw}
+.row{display:flex;align-items:center;gap:.7vw;white-space:nowrap;font-size:min(calc(var(--h)*3),1.8vw)}
 .row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .row b{flex:none;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;font-weight:400;background:#e4f3fb}
 .row i{font-style:normal;color:var(--c)}
-.row.k{font-size:min(3.7vh,2.2vw)}
+.row.k{font-size:min(calc(var(--h)*3.7),2.2vw)}
 .row.k svg{flex:none;width:1.5em}
-.row.k i{font:400 min(6vh,3.5vw)/1 'Black Han Sans',Jua}.row.k small{font-size:.5em}
+.row.k i{font:400 min(calc(var(--h)*6),3.5vw)/1 'Black Han Sans',Jua}.row.k small{font-size:.5em}
 .row.new{animation:nw 1s 6 alternate;border-radius:8px}
 @keyframes nw{to{background:#ffe08a}}
-.empty{text-align:center;font-size:min(3vh,1.8vw)}
+.empty{text-align:center;font-size:min(calc(var(--h)*3),1.8vw)}
 #burst{position:fixed;inset:0;z-index:9;display:none;place-content:center;text-align:center;background:rgba(255,255,255,.72)}
 #burst.on{display:grid}
-#burst div{background:var(--c,var(--red));color:#fff;border:6px solid var(--ink);border-radius:32px;padding:5vh 6vw;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-#burst p{font-size:6vh}#burst strong{display:block;font:400 15vh/1.1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
+#burst div{background:var(--c,var(--red));color:#fff;border:6px solid var(--ink);border-radius:32px;padding:calc(var(--h)*5) 6vw;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#burst p{font-size:calc(var(--h)*6)}#burst strong{display:block;font:400 calc(var(--h)*15)/1.1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
 @keyframes pop{from{transform:scale(.3) rotate(-8deg)}}
 /* 5초마다 넘어가는 화면: 종목 하나만 크게. 주소 뒤에 ?all 을 붙이면 전체 화면으로 고정 */
 .x{display:none}
@@ -60,15 +61,15 @@ main:not([data-v=all]){grid-template-columns:minmax(0,1fr)}
 main:not([data-v=all]) .card{display:none}
 main[data-v=jump] .jump,main[data-v=grip] .grip,main[data-v=bottle] .bottle{display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr))}
 main:not([data-v=all]) .x{display:flex}
-main:not([data-v=all]) .top{grid-column:1/-1;height:32vh}
-main:not([data-v=all]) .top h2{font-size:min(13vh,9vw)}
+main:not([data-v=all]) .top{grid-column:1/-1;height:calc(var(--h)*32)}
+main:not([data-v=all]) .top h2{font-size:min(calc(var(--h)*13),9vw)}
 main:not([data-v=all]) .gr{grid-template:auto minmax(0,1fr)/minmax(0,1fr);border-bottom:0;border-right:3px solid var(--ink)}
 main:not([data-v=all]) .gr:last-child{border:0}
-main:not([data-v=all]) .gr h3{width:auto;border-right:0;border-bottom:3px solid var(--ink);border-radius:0;padding:.8vh;font-size:min(4.4vh,3vw)}
+main:not([data-v=all]) .gr h3{width:auto;border-right:0;border-bottom:3px solid var(--ink);border-radius:0;padding:calc(var(--h)*.8);font-size:min(calc(var(--h)*4.4),3vw)}
 main:not([data-v=all]) .gr h3 br{display:none}
-main:not([data-v=all]) .row{font-size:min(4.2vh,2.2vw)}
-main:not([data-v=all]) .row.k{font-size:min(5vh,2.5vw)}
-main:not([data-v=all]) .row.k i{font-size:min(8vh,4vw)}
+main:not([data-v=all]) .row{font-size:min(calc(var(--h)*4.2),2.2vw)}
+main:not([data-v=all]) .row.k{font-size:min(calc(var(--h)*5),2.5vw)}
+main:not([data-v=all]) .row.k i{font-size:min(calc(var(--h)*8),4vw)}
 /* 화면 전체가 책장처럼 왼쪽으로 넘어간다: 지금 장이 위에서 넘어가고 다음 장이 밑에서 드러난다 */
 ::view-transition{background:var(--sky)}
 ::view-transition-image-pair(root){isolation:auto}
@@ -82,21 +83,22 @@ body.turn{animation:turn .7s cubic-bezier(.3,.7,.3,1)}
 @keyframes turn{from{transform:translateX(100vw)}}
 /* 세로 태블릿·휴대폰 */
 @media (orientation:portrait){
+ :root{--u:min(1vw,calc(var(--h)*.7))}
  body{height:auto;overflow:auto}
- header{padding:0 4vw 26px}h1{font-size:6vw;white-space:nowrap}.sub{font-size:max(13px,2.4vw)}
- main{grid-template-columns:minmax(0,1fr);gap:34px;padding:0 4vw 30px}
- .top{height:22vw}.top h2{font-size:10vw}
- .gr h3{width:12vw;font-size:4vw}.in2{padding:10px 14px;gap:6px}
- .row,.empty{font-size:3.6vw;gap:10px}.row.k{font-size:4.4vw}.row.k i{font-size:7.4vw}
+ header{padding:0 calc(var(--u)*4) 26px}h1{font-size:calc(var(--u)*6);white-space:nowrap}.sub{font-size:max(13px,calc(var(--u)*2.4))}
+ main{grid-template-columns:minmax(0,1fr);gap:34px;padding:0 calc(var(--u)*4) 30px}
+ .top{height:calc(var(--u)*22)}.top h2{font-size:calc(var(--u)*10)}
+ .gr h3{width:calc(var(--u)*12);font-size:calc(var(--u)*4)}.in2{padding:10px 14px;gap:6px}
+ .row,.empty{font-size:calc(var(--u)*3.6);gap:10px}.row.k{font-size:calc(var(--u)*4.4)}.row.k i{font-size:calc(var(--u)*7.4)}
  main:not([data-v=all]) .card{grid-template:auto/minmax(0,1fr);grid-auto-rows:1fr}
- main:not([data-v=all]) .top{height:27vw}
- main:not([data-v=all]) .top h2{font-size:12vw}
+ main:not([data-v=all]) .top{height:calc(var(--u)*27)}
+ main:not([data-v=all]) .top h2{font-size:calc(var(--u)*12)}
  main:not([data-v=all]) .gr{border-right:0;border-bottom:3px solid var(--ink)}
  main:not([data-v=all]) .gr{grid-template:none/auto minmax(0,1fr)}
- main:not([data-v=all]) .gr h3{width:12vw;font-size:4vw;border-bottom:0;border-right:3px solid var(--ink)}
+ main:not([data-v=all]) .gr h3{width:calc(var(--u)*12);font-size:calc(var(--u)*4);border-bottom:0;border-right:3px solid var(--ink)}
  main:not([data-v=all]) .gr h3 br{display:inline}
- main:not([data-v=all]) .in2{padding:4px 14px;gap:3px}main:not([data-v=all]) .row{font-size:3.5vw}main:not([data-v=all]) .row.k{font-size:4.6vw}main:not([data-v=all]) .row.k i{font-size:8vw}
- #burst strong{font-size:16vw}#burst p{font-size:6vw}
+ main:not([data-v=all]) .in2{padding:4px 14px;gap:3px}main:not([data-v=all]) .row{font-size:calc(var(--u)*3.5)}main:not([data-v=all]) .row.k{font-size:calc(var(--u)*4.6)}main:not([data-v=all]) .row.k i{font-size:calc(var(--u)*8)}
+ #burst strong{font-size:calc(var(--u)*16)}#burst p{font-size:calc(var(--u)*6)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}#snow{display:none}}
 </style></head><body>
@@ -114,6 +116,9 @@ const EV = {
 };
 // 오래된 태블릿 브라우저에는 AbortSignal.timeout 이 없다
 const limit = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+// 태블릿의 100vh 는 주소창이 숨은 높이라 아래가 잘린다. 실제로 보이는 높이를 쓴다
+const fit = () => document.documentElement.style.setProperty('--h', innerHeight / 100 + 'px');
+fit(); addEventListener('resize', fit);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const HAT = s => `<svg class="hat" style="${s}" viewBox="0 0 120 84" aria-hidden="true"><path d="M16 64C20 26 52 4 78 10c18 4 28 20 27 36-8-8-14-8-18-4l8 22Z" fill="#e2283b" stroke="#17324a" stroke-width="4" stroke-linejoin="round"/><rect x="7" y="57" width="98" height="22" rx="11" fill="#fff" stroke="#17324a" stroke-width="4"/><circle cx="105" cy="49" r="11" fill="#fff" stroke="#17324a" stroke-width="4"/></svg>`;
