@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
 :root{--h:1vh;--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--sky:#cfeeff;--snow:#fff}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:calc(var(--h)*100);height:calc(var(--h)*100);display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-family:Jua,'Malgun Gothic',sans-serif;word-break:keep-all;
  background:linear-gradient(#a9defc,var(--sky) 45%,#f4fbff)}
@@ -117,8 +118,17 @@ const EV = {
 // 오래된 태블릿 브라우저에는 AbortSignal.timeout 이 없다
 const limit = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 // 태블릿의 100vh 는 주소창이 숨은 높이라 아래가 잘린다. 실제로 보이는 높이를 쓴다
-const fit = () => document.documentElement.style.setProperty('--h', innerHeight / 100 + 'px');
-fit(); addEventListener('resize', fit);
+// 브라우저마다 값이 달라서 가장 작은 것에 맞춘다
+const root = document.documentElement, vv = window.visualViewport;
+const fit = () => root.style.setProperty('--h', Math.min(innerHeight, root.clientHeight, vv ? vv.height * vv.scale : 1e9) / 100 + 'px');
+fit(); addEventListener('resize', fit); addEventListener('load', fit);
+if (vv) vv.addEventListener('resize', fit);
+// 화면을 한 번 누르면 주소창 없는 전체 화면
+document.addEventListener('click', e => {
+  const go = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (e.target.closest('a') || document.fullscreenElement || document.webkitFullscreenElement || !go) return;
+  const q = go.call(root); if (q) q.catch(() => {});
+});
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const HAT = s => `<svg class="hat" style="${s}" viewBox="0 0 120 84" aria-hidden="true"><path d="M16 64C20 26 52 4 78 10c18 4 28 20 27 36-8-8-14-8-18-4l8 22Z" fill="#e2283b" stroke="#17324a" stroke-width="4" stroke-linejoin="round"/><rect x="7" y="57" width="98" height="22" rx="11" fill="#fff" stroke="#17324a" stroke-width="4"/><circle cx="105" cy="49" r="11" fill="#fff" stroke="#17324a" stroke-width="4"/></svg>`;
@@ -176,7 +186,7 @@ async function load() {
     const s = JSON.stringify(r.events);
     if (s !== last) { render(r.events); last = s; }   // 바뀐 게 있을 때만 다시 그린다
     $('stat').className = '';
-    $('stat').textContent = '실시간 · ' + new Date().toLocaleTimeString('ko-KR');
+    $('stat').textContent = location.search === '?size' ? `화면 ${innerWidth}×${innerHeight} / ${root.clientHeight} / ${vv ? Math.round(vv.height) + ' x' + vv.scale.toFixed(2) : '-'} / ${screen.width}×${screen.height}` : '실시간 · ' + new Date().toLocaleTimeString('ko-KR');
   } catch {
     next = 5000;
     // 마지막 순위는 그대로 두고 계속 다시 시도한다

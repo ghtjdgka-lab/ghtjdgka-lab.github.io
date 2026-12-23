@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
 :root{--ink:#17324a;--red:#e2283b;--green:#12894f;--gold:#ffc531;--c:var(--red)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{min-height:100vh;color:var(--ink);font:20px/1.4 Jua,'Malgun Gothic',sans-serif;word-break:keep-all;background:linear-gradient(#a9defc,#f4fbff) fixed;padding:18px}
@@ -34,6 +35,8 @@ input{width:100%;font-size:26px}
 #log .bad small{color:#b3142a}#log .gone{opacity:.5;text-decoration:line-through}
 #log button{min-height:46px;font-size:17px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}}
+/* 가로로 눕힌 태블릿: 주소창이 있어도 [등록]까지 한 화면에 */
+@media(max-height:720px){body{padding:10px}.wrap,.cols{gap:10px}.box{padding:12px 16px}form{gap:4px}button,input{min-height:48px}.big{min-height:58px;font-size:34px}.go{min-height:56px;font-size:26px}#who{font-size:22px}}
 </style></head><body>
 <div class="wrap">
  <form id="login" class="box" hidden><h1>기록 입력</h1><label>비밀번호<input id="pw" type="password" autocomplete="off" required></label><button class="go">들어가기</button><p id="lmsg" role="alert"></p></form>
