@@ -56,11 +56,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1f
 .row.new{animation:nw 1s 6 alternate;border-radius:8px}
 @keyframes nw{to{background:#ffe08a}}
 .empty{text-align:center;font-size:min(calc(var(--h)*3),1.8vw)}
-#burst{position:fixed;inset:0;z-index:9;display:none;place-content:center;text-align:center;background:rgba(255,255,255,.72)}
-#burst.on{display:grid}
-#burst div{background:var(--c,var(--red));color:#fff;border:6px solid var(--ink);border-radius:32px;padding:calc(var(--h)*5) 6vw;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-#burst p{font-size:calc(var(--h)*6)}#burst strong{display:block;font:400 calc(var(--h)*15)/1.1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
-@keyframes pop{from{transform:scale(.3) rotate(-8deg)}}
+/* 신기록 띠: 순위표를 가리지 않게 제목 자리에만 뜬다 */
+#burst{position:absolute;inset:calc(var(--h)*-2) 2.2vw 20px;z-index:9;display:none;pointer-events:none}
+#burst.on{display:block}.hot h1,.hot .sub,.hot .btn{visibility:hidden}
+#burst div{height:100%;display:flex;align-items:center;justify-content:center;gap:1.6vw;padding:0 2vw;white-space:nowrap;background:var(--c,var(--red));color:#fff;border:4px solid var(--ink);border-radius:20px;font-size:min(calc(var(--h)*4.4),3.4vw);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#burst span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#burst strong{font:400 1.5em/1 'Black Han Sans',Jua;color:var(--gold);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
+@keyframes pop{from{transform:scale(.6)}}
 /* 5초마다 넘어가는 화면: 종목 하나만 크게. 주소 뒤에 ?all 을 붙이면 전체 화면으로 고정 */
 .x{display:none}
 main:not([data-v=all]){grid-template-columns:minmax(0,1fr)}
@@ -104,15 +106,14 @@ body.turn{animation:turn .7s cubic-bezier(.3,.7,.3,1)}
  main:not([data-v=all]) .gr h3{width:calc(var(--u)*12);font-size:calc(var(--u)*4);border-bottom:0;border-right:3px solid var(--ink)}
  main:not([data-v=all]) .gr h3 br{display:inline}
  main:not([data-v=all]) .in2{padding:4px 14px;gap:3px}main:not([data-v=all]) .row{font-size:calc(var(--u)*3.5)}main:not([data-v=all]) .row.k{font-size:calc(var(--u)*4.6)}main:not([data-v=all]) .row.k i{font-size:calc(var(--u)*8)}
- #burst strong{font-size:calc(var(--u)*16)}#burst p{font-size:calc(var(--u)*6)}
+ #burst{inset:calc(var(--h)*-2) 4vw 20px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}#snow{display:none}}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
-<header><h1>오늘의 왕을 찾아라!</h1><div class="sub">인공지능스포츠융합반 · 체력활동실<div id="stat" role="status">기록을 불러오는 중</div></div><a class="btn" id="go" href="input.html" hidden>기록 입력</a></header>
+<header><h1>오늘의 왕을 찾아라!</h1><div class="sub">인공지능스포츠융합반 · 체력활동실<div id="stat" role="status">기록을 불러오는 중</div></div><a class="btn" id="go" href="input.html" hidden>기록 입력</a><div id="burst" role="status"></div></header>
 <main id="main" data-v="grip"></main>
-<div id="burst" role="status"></div>
 <script>
 const API = location.hostname === 'localhost' ? '/api' : 'https://script.google.com/macros/s/AKfycbyWnJa2ud99Vc9E8sadD_vPFM3u4ZSqVKCmkL6H6hqgiJc8HJDGoPnJOaYrG2Azd1YG/exec';
 const EV = {
@@ -154,7 +155,7 @@ function render(ev) {
         top1[id] = kings.length ? kings[0].value : null;
         // 축하 카드는 바로 전 1위 기록을 넘었을 때만. 첫 기록·공동 1위·취소·이름 바뀜에는 안 뜬다
         const fresh = seen && best[id] != null && top1[id] > best[id] && kings[0];
-        if (fresh) queue.push(`<div style="--c:${COLOR[k]}"><p>${g + 1}학년 ${t} 신기록!</p><strong>${fresh.value}${u}</strong><p>${esc(fresh.who)}</p></div>`);
+        if (fresh) queue.push(`<div style="--c:${COLOR[k]}">${g + 1}학년 ${t} 신기록!<span>${esc(fresh.who)}</span><strong>${fresh.value}${u}</strong></div>`);
         const who = kings.map(x => esc(x.who)).join(', ') + (d.kings > 2 ? ` 외 ${d.kings - 2}명` : '');
         return `<div class="gr"><h3>${g + 1}<br>학년</h3><div class="in2">${!kings.length ? '<p class="empty">첫 번째 왕에 도전하세요!</p>'
           : `<div class="row k${kings.some(isNew) ? ' new' : ''}">${CROWN}<span>${who}</span><i>${kings[0].value}<small>${u}</small></i></div>`
@@ -167,7 +168,7 @@ function render(ev) {
 const TURN = ['grip', 'jump', 'bottle'];
 if (location.search === '?all') $('main').dataset.v = 'all';
 else setInterval(() => {
-  if (showing || !seen) return;
+  if (!seen) return;
   const m = $('main'), flip = () => { m.dataset.v = TURN[(TURN.indexOf(m.dataset.v) + 1) % TURN.length]; };
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return flip();
   if (document.startViewTransition) return document.startViewTransition(flip).ready.catch(() => {});
@@ -180,7 +181,8 @@ function party() {
   const h = queue.shift();
   showing = !!h;
   $('burst').className = h ? 'on' : '';
-  if (h) { $('burst').innerHTML = h; setTimeout(party, 3500); }
+  $('burst').parentNode.className = h ? 'hot' : '';
+  if (h) { $('burst').innerHTML = h; setTimeout(party, 5000); }
 }
 
 let last = '';
